@@ -39,6 +39,7 @@ log.info("════ Jarvis v4.5 iniciando ════")
 
 # ── Imports internos ──────────────────────────────────────────────────────────
 from ai import ask_ai, current_model, use_gpt, use_ollama, AGENT_SYSTEM_PROMPT
+from router import classify_local_intent
 from memory import (
     recall_memory,
     create_session,
@@ -260,6 +261,36 @@ def process(user_input: str) -> str:
             log.info("Modo leitura de arquivo: %s", file_path)
     except Exception as e:
         log.warning("Erro ao preparar prompt de arquivo: %s", e)
+
+    # ---- Roteador local (comandos diretos, ZERO tokens) ----
+    local_intent = classify_local_intent(user_input)
+    if local_intent:
+        action = local_intent.get("action")
+        arg_map = {
+            "open_app": ("app_name", "target"),
+            "open_url": ("url", "target"),
+            "open_folder": ("folder", "target"),
+            "web_search": ("query", "target"),
+            "run_code": ("filepath", "target"),
+            "read_file": ("filepath", "target"),
+            "system_info": ("target", "target"),
+            "screenshot": ("mode", "target"),
+            "create_code": ("description", "target"),
+            "type_text": ("text", "target"),
+            "click": ("x", "target"),
+        }
+        if action in arg_map:
+            arg_key, _ = arg_map[action]
+            args = dict(local_intent.get("params") or {})
+            args[arg_key] = local_intent.get("target", "")
+            try:
+                tool_result = execute_action(action, args)
+            except Exception as e:
+                tool_result = f"Erro ao executar {action}: {e}"
+            log.info("Router local: %s -> %s", action, str(args)[:100])
+            add_message(sid, "assistant", tool_result)
+            _persist(sid, user_input, f"LOCAL[{action}]", tool_result, file_path)
+            return tool_result
 
     # ── 4. Memória contextual ─────────────────────────────────────────────────
     memory_ctx = recall_memory(user_input, n=5)[:2000]
