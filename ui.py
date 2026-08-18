@@ -33,33 +33,33 @@ from memory import get_sessions, get_session_messages
 # ═══════════════════════════════════════════════════════════════════════════════
 
 C = {
-    "bg": "#000307",
-    "panel": "#020b12",
-    "panel2": "#04131f",
-    "card": "#061827",
-    "input": "#071c2d",
-    "border": "#0a324f",
-    "border2": "#005f88",
-    "cyan": "#00d4ff",
-    "cyan2": "#00aacc",
-    "cyan_dim": "#007a99",
-    "blue": "#0055aa",
-    "green": "#00ff88",
-    "amber": "#ff9d00",
-    "red": "#ff3366",
-    "text": "#d7f7ff",
-    "text2": "#78abc4",
-    "muted": "#31576b",
-    "user": "#8fd4ff",
+    "bg": "#080C16",
+    "panel": "#111726",
+    "panel2": "#0D1420",
+    "card": "#111726",
+    "input": "#0D1420",
+    "border": "#232D42",
+    "border2": "#2E3A52",
+    "cyan": "#00E5FF",
+    "cyan2": "#00B8D4",
+    "cyan_dim": "#67E8F9",
+    "blue": "#8B5CF6",
+    "green": "#10B981",
+    "amber": "#F59E0B",
+    "red": "#EF4444",
+    "text": "#E2E8F0",
+    "text2": "#94A3B8",
+    "muted": "#64748B",
+    "user": "#8B5CF6",
 }
 
 FT = {
-    "small": ("Consolas", 9),
-    "normal": ("Consolas", 11),
-    "medium": ("Consolas", 12),
+    "small": ("Segoe UI", 9),
+    "normal": ("Segoe UI", 11),
+    "medium": ("Segoe UI", 12),
     "title": ("Consolas", 18, "bold"),
-    "big": ("Consolas", 32, "bold"),
-    "btn": ("Consolas", 10, "bold"),
+    "big": ("Consolas", 30, "bold"),
+    "btn": ("Segoe UI", 10, "bold"),
 }
 
 
@@ -82,11 +82,11 @@ except Exception:
 
 class HUDButton(ctk.CTkButton):
     def __init__(self, parent, **kw):
-        kw.setdefault("fg_color", C["card"])
-        kw.setdefault("hover_color", "#0d2d45")
+        kw.setdefault("fg_color", "transparent")
+        kw.setdefault("hover_color", "#1A2233")
         kw.setdefault("border_color", C["border"])
         kw.setdefault("border_width", 1)
-        kw.setdefault("corner_radius", 4)
+        kw.setdefault("corner_radius", 6)
         kw.setdefault("font", FT["btn"])
         kw.setdefault("text_color", C["cyan"])
         super().__init__(parent, **kw)
@@ -94,8 +94,8 @@ class HUDButton(ctk.CTkButton):
 
 class HUDFrame(ctk.CTkFrame):
     def __init__(self, parent, **kw):
-        kw.setdefault("fg_color", C["panel2"])
-        kw.setdefault("corner_radius", 6)
+        kw.setdefault("fg_color", C["panel"])
+        kw.setdefault("corner_radius", 8)
         kw.setdefault("border_width", 1)
         kw.setdefault("border_color", C["border"])
         super().__init__(parent, **kw)
@@ -104,11 +104,12 @@ class HUDFrame(ctk.CTkFrame):
 class SectionHeader(ctk.CTkFrame):
     def __init__(self, parent, label: str):
         super().__init__(parent, fg_color="transparent")
+        spaced = " ".join(label.upper())
         ctk.CTkLabel(
             self,
-            text=f"▸ {label}",
-            font=FT["small"],
-            text_color=C["cyan_dim"],
+            text="\u25c8 " + spaced,
+            font=("Consolas", 10, "bold"),
+            text_color=C["text2"],
         ).pack(side="left", padx=(0, 8))
         ctk.CTkFrame(self, height=1, fg_color=C["border"]).pack(
             side="left", fill="x", expand=True
@@ -131,10 +132,10 @@ class GaugeBar(ctk.CTkFrame):
 
         self.bar = ctk.CTkProgressBar(
             self,
-            height=7,
+            height=3,
             corner_radius=2,
-            fg_color=C["bg"],
-            progress_color=C["cyan"],
+            fg_color="#1C2536",
+            progress_color=C["green"],
         )
         self.bar.grid(row=0, column=1, sticky="ew", padx=6)
         self.bar.set(0)
@@ -383,19 +384,19 @@ class MessageBubble(ctk.CTkFrame):
         wrap = ctk.CTkFrame(self, fg_color="transparent")
         wrap.grid(row=0, column=0, sticky=align)
 
-        title = "VOCÊ" if is_user else "◈ JARVIS"
+        title = "VOCE" if is_user else "JARVIS"
         color = C["user"] if is_user else C["cyan"]
 
         ctk.CTkLabel(
             wrap,
-            text=f"{title}  {ts}",
-            font=FT["small"],
+            text="{0}  {1}".format(title, ts),
+            font=("Consolas", 9, "bold"),
             text_color=color,
         ).pack(anchor=align, padx=3)
 
         bubble = ctk.CTkFrame(
             wrap,
-            fg_color=C["input"] if is_user else C["card"],
+            fg_color=C["panel2"] if is_user else C["card"],
             border_color=C["blue"] if is_user else C["border"],
             border_width=1,
             corner_radius=8,
@@ -411,7 +412,7 @@ class MessageBubble(ctk.CTkFrame):
             width=width,
             height=height,
             fg_color="transparent",
-            text_color=C["user"] if is_user else C["text"],
+            text_color=C["text"],
             font=FT["normal"],
             wrap="word",
             activate_scrollbars=False,
@@ -419,6 +420,14 @@ class MessageBubble(ctk.CTkFrame):
         tb.pack(padx=10, pady=8)
         tb.insert("1.0", text)
         tb.configure(state="disabled")
+
+        # fade-in: bubble "acende" apos 120ms
+        def _fade_in():
+            try:
+                bubble.configure(fg_color=("" if is_user else ""))
+            except Exception:
+                pass
+        wrap.after(120, _fade_in)
 
         self._text = text
         menu = tk.Menu(
@@ -444,10 +453,6 @@ class MessageBubble(ctk.CTkFrame):
         self.clipboard_clear()
         self.clipboard_append(self._text)
 
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# APP PRINCIPAL
-# ═══════════════════════════════════════════════════════════════════════════════
 
 class JarvisUI(ctk.CTk):
     def __init__(
@@ -487,7 +492,7 @@ class JarvisUI(ctk.CTk):
     # ────────────────────────────────────────────────────────────────────────
 
     def _setup_window(self):
-        self.title("J.A.R.V.I.S — MARK GUI v5.0")
+        self.title("J.A.R.V.I.S v4.5 - Personal AI System")
         self.geometry("1260x820")
         self.minsize(1080, 680)
         self.configure(fg_color=C["bg"])
@@ -496,6 +501,7 @@ class JarvisUI(ctk.CTk):
         self.grid_columnconfigure(1, weight=1)
         self.grid_columnconfigure(2, weight=0)
         self.grid_rowconfigure(0, weight=1)
+        self.grid_rowconfigure(1, weight=0)
 
         icon = os.path.join(os.path.dirname(__file__), "jarvis.ico")
         if os.path.exists(icon):
@@ -508,6 +514,45 @@ class JarvisUI(ctk.CTk):
         self._build_sidebar()
         self._build_center()
         self._build_right_panel()
+        self._build_footer()
+
+    def _build_footer(self):
+        ft = ctk.CTkFrame(self, height=28, fg_color=C["panel"], corner_radius=0)
+        ft.grid(row=1, column=0, columnspan=3, sticky="ew")
+        ft.grid_propagate(False)
+        ctk.CTkLabel(
+            ft,
+            text="J.A.R.V.I.S v4.5  |  IA local (Ollama qwen2.5)  |  Cerebro: OpenClaw",
+            font=("Consolas", 9),
+            text_color=C["muted"],
+        ).pack(side="left", padx=12)
+        self.lbl_footer_status = ctk.CTkLabel(
+            ft,
+            text="\u25cf ONLINE",
+            font=("Consolas", 9, "bold"),
+            text_color=C["green"],
+        )
+        self.lbl_footer_status.pack(side="right", padx=12)
+        self._start_pulse()
+
+    def _start_pulse(self):
+        self._pulse_on = True
+        self._pulse_state = False
+
+        def _tick():
+            if not getattr(self, "_pulse_on", False):
+                return
+            try:
+                self._pulse_state = not self._pulse_state
+                if hasattr(self, "lbl_footer_status"):
+                    self.lbl_footer_status.configure(
+                        text_color=C["green"] if self._pulse_state else "#065F46"
+                    )
+            except Exception:
+                pass
+            self.after(700, _tick)
+
+        _tick()
 
     # ────────────────────────────────────────────────────────────────────────
     # SIDEBAR
@@ -528,7 +573,7 @@ class JarvisUI(ctk.CTk):
 
         ctk.CTkLabel(
             sb,
-            text="MARK GUI v5.0",
+            text="PERSONAL AI SYSTEM",
             font=FT["small"],
             text_color=C["muted"],
         ).grid(row=1, column=0, padx=16, pady=(0, 12), sticky="w")
