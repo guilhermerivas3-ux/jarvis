@@ -206,7 +206,14 @@ try:
 except ImportError:
     log.warning("sounddevice não instalado: pip install sounddevice")
 
-_whisper_ok = bool(_openai_key)  # Whisper requer API key
+_whisper_ok = True  # STT local via faster-whisper (offline)
+
+try:
+    import stt_local as _stt_local
+    if not _stt_local.is_available():
+        _whisper_ok = bool(_openai_key)
+except Exception:
+    _whisper_ok = bool(_openai_key)
 
 SAMPLE_RATE = 16000   # Hz ideal para Whisper
 CHUNK_SECS  = 0.1     # tamanho do chunk
@@ -277,8 +284,22 @@ def _record_until_silence(
 
 
 def _transcribe(wav_bytes: bytes) -> str:
-    """Transcreve WAV com Whisper. Retorna string vazia em falha."""
-    if not _whisper_ok or not _openai_key or not wav_bytes:
+    """Transcreve WAV com Whisper LOCAL (faster-whisper). Vazio em falha."""
+    if not _whisper_ok or not wav_bytes:
+        return ""
+
+    # 1. STT local (offline, gratis)
+    try:
+        import stt_local
+        if stt_local.is_available():
+            text = stt_local.transcribe_wav(wav_bytes, language="pt")
+            if text:
+                return text
+    except Exception as e:
+        log.warning("STT local falhou (%s) - tentando API", e)
+
+    # 2. Fallback: API (apenas se houver key valida)
+    if not _openai_key:
         return ""
     try:
         from openai import OpenAI
@@ -293,10 +314,10 @@ def _transcribe(wav_bytes: bytes) -> str:
         )
         text = (result or "").strip()
         if text:
-            log.info("Whisper STT: %s", text)
+            log.info("Whisper API STT: %s", text)
         return text
     except Exception as e:
-        log.warning("Whisper transcrição erro: %s", e)
+        log.warning("Whisper transcricao API erro: %s", e)
         return ""
 
 
