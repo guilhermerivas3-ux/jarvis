@@ -11,6 +11,20 @@ Assistente de IA desktop que entende linguagem natural, decide o que fazer, **ex
 ![Tools](https://img.shields.io/badge/Tools-22-2ea44f)
 ![Status](https://img.shields.io/badge/Status-Ativo-2ea44f)
 
+![JARVIS UI](docs/screenshots/jarvis_ui_window.png)
+
+---
+
+## 🧠 Arquitetura: Cérebro + Mãos
+
+O Jarvis é um **agente híbrido**: IA local que controla o PC (mãos) + cérebro em nuvem para raciocínio pesado + N8N para integrações de canal.
+
+```
+Desktop (UI/voz/automação) → Bridge → OpenClaw (DeepSeek) → N8N (email, Telegram, YouTube)
+```
+
+📐 [Documentação completa da arquitetura](docs/ARCHITECTURE.md)
+
 ---
 
 ## 🚀 O que ele faz
@@ -107,17 +121,21 @@ python main.py
 ```
 jarvis/
 ├── main.py              ← Pipeline central (orquestra tudo)
-├── ai.py                ← GPT-4o + fallback Llama3 (Ollama)
-├── tools.py             ← Schema das 22 ferramentas (function calling)
-├── action_router.py     ← Executor + Safety system (bloqueia comandos perigosos)
+├── router.py            ← Comandos locais sem IA (zero tokens)
+├── ai.py                ← Ollama qwen2.5:7b (local) + fallback GPT-4o
+├── bridge.py            ← Ponte desktop ↔ OpenClaw (cérebro)
+├── tools.py             ← Schema das 22+ ferramentas (function calling)
+├── action_router.py     ← Executor + Safety system
 ├── memory.py            ← Memória: ChromaDB + fatos + resumos
-├── ui.py                ← Interface HUD (CustomTkinter, 3 colunas)
-├── audio.py             ← Voz realtime (STT/TTS)
+├── stt_local.py         ← Transcrição de voz local (faster-whisper)
+├── ui.py                ← Interface HUD sci-fi (CustomTkinter)
+├── audio.py             ← Voz realtime (STT local/TTS)
 ├── browser_control.py   ← Automação de navegador (Playwright)
 ├── computer_control.py  ← Mouse/teclado (PyAutoGUI)
 ├── code_helper.py       ← Geração de código com build loop
 ├── automation.py        ← Ações básicas de SO
-├── file_reader.py       ← Leitura de PDF, DOCX, TXT…
+├── autolocal/           ← Backup, monitor, watch de pastas (agendados)
+├── n8n_workflows/       ← Workflows de canal (test/email/telegram)
 └── requirements.txt
 ```
 
@@ -125,12 +143,15 @@ jarvis/
 
 - [x] **IA 100% local/offline** (Ollama + qwen2.5:7b, tool calling nativo)
 - [x] Memória semântica (ChromaDB)
-- [x] Voz em tempo real
+- [x] Voz em tempo real (STT local, offline)
 - [x] Build loop de código
 - [x] Safety system
-- [ ] Seleção inteligente de executor LOCAL/GPT
-- [ ] Sincronização com Obsidian (segundo cérebro)
-- [ ] Integração DeepSeek como provider alternativo
+- [x] Router local (comandos sem tokens)
+- [x] Automações agendadas (backup, monitor, watch de pastas)
+- [x] Bridge com cérebro em nuvem (OpenClaw)
+- [x] N8N self-hosted (webhooks de canal)
+- [ ] Credenciais de canal: Gmail, Telegram, YouTube
+- [ ] Sincronização Obsidian (segundo cérebro) — em andamento
 
 ## 📄 Licença
 
