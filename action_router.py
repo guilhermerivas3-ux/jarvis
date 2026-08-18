@@ -16,6 +16,7 @@ import logging
 import re
 from typing import Any, Dict, Callable, Optional
 from obsidian_tools import create_note, read_note
+from bridge import ask_brain
 
 # Imports dos módulos de ação
 from automation import (
@@ -259,12 +260,24 @@ def init_registry() -> None:
     register_action("create_note", create_note)
     register_action("read_note", read_note)
 
+    # Bridge: delega raciocinio pesado para o cerebro (OpenClaw)
+    register_action("ask_jarvis", _wrap_ask_jarvis)
+
     log.info("✓ Action registry inicializado com %d actions", len(_ACTION_REGISTRY))
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # EXECUTOR CENTRAL
 # ═══════════════════════════════════════════════════════════════════════════════
+
+
+def _wrap_ask_jarvis(args: dict) -> str:
+    """Delega a pergunta para o cerebro (OpenClaw via bridge)."""
+    question = args.get("question") or args.get("text") or ""
+    if not question:
+        return "Informe a pergunta no campo 'question'."
+    return ask_brain(question)
+
 
 def execute_action(name: str, arguments: dict) -> str:
     """

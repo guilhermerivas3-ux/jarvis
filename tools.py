@@ -461,4 +461,22 @@ TOOLS = [
             },
         },
     },
+
+{
+    "type": "function",
+    "function": {
+        "name": "ask_jarvis",
+        "description": "Delega raciocinio pesado para o nucleo central (OpenClaw): planejamento de projetos, analises financeiras, planilhas, pesquisas complexas, decisoes estrategicas. Use SEMPRE que a tarefa exigir inteligencia alem da sua capacidade local.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "question": {
+                    "type": "string",
+                    "description": "A pergunta ou tarefa a ser delegada ao nucleo central"
+                }
+            },
+            "required": ["question"]
+        }
+    }
+},
 ]
