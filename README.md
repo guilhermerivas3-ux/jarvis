@@ -2,10 +2,11 @@
 
 > **Just A Rather Very Intelligent System**
 
-Assistente de IA desktop que entende linguagem natural, decide o que fazer, **executa no seu computador** e **lembra de tudo**. Construído com Python + GPT-4o (function calling).
+Assistente de IA desktop que entende linguagem natural, decide o que fazer, **executa no seu computador** e **lembra de tudo**. Construído com Python + **Ollama local (qwen2.5:7b)** — 100% offline, sem custo de API, com fallback opcional para GPT-4o.
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![GPT-4o](https://img.shields.io/badge/IA-GPT--4o-412991?logo=openai&logoColor=white)
+![IA](https://img.shields.io/badge/IA-Ollama%20qwen2.5--7b-2ea44f)
+![Offline](https://img.shields.io/badge/100%25-Local%20%2F%20Offline-2ea44f)
 ![Linhas](https://img.shields.io/badge/Código-5.294%20linhas-2ea44f)
 ![Tools](https://img.shields.io/badge/Tools-22-2ea44f)
 ![Status](https://img.shields.io/badge/Status-Ativo-2ea44f)
@@ -16,7 +17,7 @@ Assistente de IA desktop que entende linguagem natural, decide o que fazer, **ex
 
 | Capabilidade | Descrição |
 |---|---|
-| 💬 **Conversa natural** | GPT-4o com function calling — decide sozinho quais ferramentas usar |
+| 💬 **Conversa natural** | qwen2.5 (Ollama) com function calling — decide sozinho quais ferramentas usar, **100% offline** |
 | 🧠 **Memória em 3 camadas** | Vetorial (ChromaDB) + fatos permanentes + resumos de sessão |
 | 🎤 **Voz em tempo real** | Fale com o assistente (STT) e ele responde de volta (TTS) |
 | 🖥️ **Controla o PC** | Abre apps, clica, digita, arrasta, tira screenshot (PyAutoGUI) |
@@ -69,29 +70,35 @@ Assistente de IA desktop que entende linguagem natural, decide o que fazer, **ex
 
 ## 🛠️ Stack
 
-Python 3.12 · OpenAI API (GPT-4o) · ChromaDB · CustomTkinter · PyAutoGUI · Playwright · sounddevice · Ollama (fallback offline)
+Python 3.12 · **Ollama (qwen2.5:7b local)** · ChromaDB · CustomTkinter · PyAutoGUI · Playwright · sounddevice · OpenAI API (fallback online opcional)
 
 ## 📦 Instalação
 
 ```bash
 pip install -r requirements.txt
 
+# IA local (Ollama)
+# 1. Instale o Ollama: https://ollama.com/download/windows
+# 2. Baixe o modelo:
+ollama pull qwen2.5:7b
+
 # Opcional — memória semântica
 pip install chromadb
-
-# Opcional — voz realtime
-# (já incluso no requirements.txt)
 
 # Opcional — navegador
 playwright install chromium
 
-# Chave da API
+# Opcional — fallback online (GPT-4o)
 set OPENAI_API_KEY=sua_chave_aqui
 ```
 
 ## ▶️ Executar
 
 ```bash
+# Ponto de inicialização (verifica Python, Ollama e modelo)
+iniciar_jarvis.bat
+
+# ou direto:
 python main.py
 ```
 
@@ -116,12 +123,12 @@ jarvis/
 
 ## 🗺️ Roadmap
 
+- [x] **IA 100% local/offline** (Ollama + qwen2.5:7b, tool calling nativo)
 - [x] Memória semântica (ChromaDB)
 - [x] Voz em tempo real
 - [x] Build loop de código
 - [x] Safety system
-- [ ] Integração N8N (cliente pronto, aguardando wiring) — `api_client.py`
-- [ ] Seleção inteligente de executor LOCAL/GPT/N8N — `executor_selector.py`
+- [ ] Seleção inteligente de executor LOCAL/GPT
 - [ ] Sincronização com Obsidian (segundo cérebro)
 - [ ] Integração DeepSeek como provider alternativo
 

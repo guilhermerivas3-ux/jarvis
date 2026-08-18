@@ -44,12 +44,77 @@ def _internet_ok(timeout: float = 3.0) -> bool:
         return False
 
 
+# ---- Ollama (local, offline) ------------------------------------------
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:7b")
+
+
+def _ollama_server_ok(timeout: float = 2.0) -> bool:
+    """True se o servidor Ollama estiver respondendo."""
+    try:
+        import urllib.request
+        urllib.request.urlopen(OLLAMA_URL + "/api/tags", timeout=timeout)
+        return True
+    except Exception:
+        return False
+
+
+def use_ollama() -> bool:
+    """True se Ollama estiver rodando (provider principal offline)."""
+    return _ollama_server_ok()
+
+
+def _ask_ollama(
+    messages: List[Dict[str, Any]],
+    tools: Optional[List[Dict[str, Any]]] = None,
+    max_tokens: int = 1500,
+) -> Dict[str, Any]:
+    """Chama o Ollama /api/chat com suporte nativo a function calling."""
+    import urllib.request
+
+    payload = {
+        "model": OLLAMA_MODEL,
+        "messages": messages,
+        "stream": False,
+        "options": {"temperature": 0.2, "num_predict": max_tokens},
+    }
+    if tools:
+        payload["tools"] = tools
+
+    req = urllib.request.Request(
+        OLLAMA_URL + "/api/chat",
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=300) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+
+    msg = data.get("message", {}) or {}
+    content = msg.get("content", "") or ""
+    tool_calls = None
+    raw_calls = msg.get("tool_calls")
+    if raw_calls:
+        tool_calls = []
+        for i, tc in enumerate(raw_calls):
+            fn = tc.get("function", {}) or {}
+            args = fn.get("arguments", {})
+            if isinstance(args, dict):
+                args = json.dumps(args, ensure_ascii=False)
+            tool_calls.append({
+                "id": "call_%d" % i,
+                "name": fn.get("name", ""),
+                "arguments": args,
+            })
+    return {"content": content, "tool_calls": tool_calls, "error": None}
+
+
 def use_gpt() -> bool:
     return _openai_ok and bool(_api_key) and _internet_ok()
 
 
 def current_model() -> str:
-    return "GPT-4o (online)" if use_gpt() else "Llama3 (offline)"
+    return (f"{OLLAMA_MODEL} (Ollama local)" if use_ollama()
+        else ("GPT-4o (online)" if use_gpt() else "Llama3 (offline)"))
 
 
 # ── System Prompt base (fallback Llama + contexto do ask_ai) ─────────────────
@@ -174,10 +239,17 @@ def ask_ai(
         error:      str | None   — mensagem de erro se houver
     """
     try:
-        if use_gpt():
-            log.info("▶ GPT-4o (tools=%s, msgs=%d)", bool(tools), len(messages))
+        # Provider principal: Ollama local (offline, com tool calling)
+        if use_ollama():
+            log.info("Ollama [%s] (tools=%s, msgs=%d)", OLLAMA_MODEL, bool(tools), len(messages))
+            has_system = any(m.get("role") == "system" for m in messages)
+            if not has_system:
+                messages = [{"role": "system", "content": AGENT_SYSTEM_PROMPT}] + messages
+            return _ask_ollama(messages, tools=tools, max_tokens=max_tokens)
 
-            # Injeta system prompt de agente se não houver system message
+        # Fallback 1: GPT-4o online
+        if use_gpt():
+            log.info("GPT-4o (tools=%s, msgs=%d)", bool(tools), len(messages))
             has_system = any(m.get("role") == "system" for m in messages)
             if not has_system:
                 messages = [{"role": "system", "content": AGENT_SYSTEM_PROMPT}] + messages
@@ -206,22 +278,22 @@ def ask_ai(
                     {
                         "id": tc.id,
                         "name": tc.function.name,
-                        "arguments": tc.function.arguments,  # string JSON
+                        "arguments": tc.function.arguments,
                     }
                     for tc in choice.tool_calls
                 ]
-            log.info("✓ GPT-4o OK | content_len=%d | tool_calls=%s",
+            log.info("GPT-4o OK | content_len=%d | tool_calls=%s",
                      len(result["content"]),
                      [tc["name"] for tc in (result["tool_calls"] or [])])
             return result
 
-        else:
-            motivo = "sem internet" if not _internet_ok() else "sem API KEY"
-            log.info("▶ Llama3 offline (%s)", motivo)
-            return _call_llama_via_messages(messages)
+        # Fallback 2: Llama3 texto puro (sem tools)
+        motivo = "sem internet" if not _internet_ok() else "sem API KEY"
+        log.info("Llama3 offline (%s)", motivo)
+        return _call_llama_via_messages(messages)
 
     except Exception as e:
-        log.warning("⚠ GPT falhou (%s) → Llama fallback", e)
+        log.warning("Ollama/GPT falhou (%s) -> Llama fallback", e)
         return _call_llama_via_messages(messages, error=str(e))
 
 
@@ -402,7 +474,10 @@ def generate_code(description: str, lang: str = "python") -> str:
         "Retorne APENAS o código. Sem markdown. Sem blocos ```. Sem texto extra."
     )
     try:
-        if use_gpt():
+        if use_ollama():
+            log.info("Gerando codigo com Ollama [%s]", OLLAMA_MODEL)
+            code = _ask_ollama([{"role": "user", "content": prompt}], max_tokens=3000)["content"]
+        elif use_gpt():
             log.info("▶ Gerando código com GPT-4o")
             resp = _client.chat.completions.create(
                 model="gpt-4o",

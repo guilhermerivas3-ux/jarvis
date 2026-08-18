@@ -38,7 +38,7 @@ log = logging.getLogger("jarvis.main")
 log.info("════ Jarvis v4.5 iniciando ════")
 
 # ── Imports internos ──────────────────────────────────────────────────────────
-from ai import ask_ai, current_model, use_gpt, AGENT_SYSTEM_PROMPT
+from ai import ask_ai, current_model, use_gpt, use_ollama, AGENT_SYSTEM_PROMPT
 from memory import (
     recall_memory,
     create_session,
@@ -268,7 +268,7 @@ def process(user_input: str) -> str:
     messages = _build_messages(prompt, memory_ctx)
 
     # ── Offline fallback ──────────────────────────────────────────────────────
-    if not use_gpt():
+    if not use_ollama() and not use_gpt():
         fallback = (
             "⚠ Modo offline ativado. "
             "Verifique sua conexão com a internet e a variável OPENAI_API_KEY."
