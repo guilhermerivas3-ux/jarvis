@@ -1,0 +1,32 @@
+# ── Python ──────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# ── Build (PyInstaller) ─────────────────────────────────
+build/
+dist/
+
+# ── Runtime data (dados gerados em execução) ────────────
+# Memória e logs contêm dados pessoais de conversas — não vão pro repo
+jarvis.log
+history.json
+profile_memory.json
+summary_memory.json
+memory_db/
+*.log
+
+# ── Ambiente / segredos ─────────────────────────────────
+.env
+.env.*
+*.key
+*.pem
+
+# ── IDE / SO ────────────────────────────────────────────
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini

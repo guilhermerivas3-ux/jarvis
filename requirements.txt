@@ -1,0 +1,45 @@
+# ── Jarvis v3.5 — dependências ────────────────────────────────────────────────
+# pip install -r requirements.txt
+
+# Interface
+customtkinter>=5.2.0
+
+# IA online
+openai>=1.30.0
+
+# Memória semântica
+chromadb>=0.5.0
+
+# HTTP
+requests>=2.31.0
+
+# ─── VOZ v3.5 ────────────────────────────────────────────────────────────────
+# Captura de áudio SEM PyAudio (compatível Python 3.12+)
+sounddevice>=0.4.6
+numpy>=1.24.0
+
+# Decodificação MP3 para OpenAI TTS (opcional — fallback usa soundfile)
+pydub>=0.25.1
+
+# Decodificação de áudio alternativa
+soundfile>=0.12.1
+
+# TTS fallback offline
+pyttsx3>=2.90
+
+# ─── Automação ────────────────────────────────────────────────────────────────
+pyautogui>=0.9.54
+Pillow>=10.0.0
+
+# Info do sistema
+psutil>=5.9.0
+
+# Leitura de arquivos
+pypdf>=4.2.0
+python-docx>=1.1.2
+
+# OCR (opcional — requer Tesseract no sistema)
+# pytesseract>=0.3.10
+
+# Build .exe (opcional)
+# pyinstaller>=6.0.0
