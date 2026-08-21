@@ -11,8 +11,6 @@ Assistente de IA desktop que entende linguagem natural, decide o que fazer, **ex
 ![Tools](https://img.shields.io/badge/Tools-22-2ea44f)
 ![Status](https://img.shields.io/badge/Status-Ativo-2ea44f)
 
-![JARVIS UI](docs/screenshots/jarvis_ui_window.png)
-
 ---
 
 ## 🧠 Arquitetura: Cérebro + Mãos
