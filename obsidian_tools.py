@@ -1,7 +1,7 @@
 import os
 from datetime import datetime
 
-VAULT_PATH = r"C:\Users\MICRO\Documents\JarvisBrain"
+VAULT_PATH = os.path.join(os.path.expanduser("~"), "Documents", "JarvisBrain")
 
 
 def _sanitize_filename(name: str) -> str:

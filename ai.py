@@ -141,7 +141,7 @@ def current_model() -> str:
 
 # ── System Prompt base (fallback Llama + contexto do ask_ai) ─────────────────
 SYSTEM_PROMPT = """
-Você é JARVIS, assistente pessoal de alto nível do Guilherme Rivas.
+Você é JARVIS, assistente pessoal de alto nível.
 Inspirado no Jarvis do Homem de Ferro — inteligente, direto, proativo.
 
 Você auxilia em:
@@ -205,7 +205,7 @@ ORQUESTRACAO (CEREBRO + MAOS):
 # ── System prompt para GPT-4o com tools ──────────────────────────────────────
 # Instrui o GPT a preferir os módulos avançados quando disponíveis
 AGENT_SYSTEM_PROMPT = """
-Você é JARVIS, assistente pessoal de alto nível do Guilherme Rivas.
+Você é JARVIS, assistente pessoal de alto nível.
 Inspirado no Jarvis do Homem de Ferro — inteligente, direto, proativo, e capaz de agir no computador.
 
 Você auxilia em:

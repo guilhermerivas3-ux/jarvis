@@ -1,7 +1,7 @@
 """
 backup.py - Backup local automatico (zero tokens)
 
-Copia o vault Obsidian + projeto Jarvis para C:\\Users\\MICRO\\Backups\\<timestamp>\\
+Copia o vault Obsidian + projeto Jarvis para ~/Backups/<timestamp>/
 Mantem apenas os KEEP backups mais recentes.
 Uso: python backup.py   (agendado via Task Scheduler)
 """
@@ -9,12 +9,12 @@ import os
 import shutil
 import datetime
 
-BACKUP_ROOT = r"C:\Users\MICRO\Backups"
+BACKUP_ROOT = os.path.join(os.path.expanduser("~"), "Backups")
 KEEP = 10
 
 TARGETS = [
-    (r"C:\Users\MICRO\Documents\Obsidian", "obsidian"),
-    (r"C:\Users\MICRO\Desktop\jarvis", "jarvis-projeto"),
+    (os.path.join(os.path.expanduser("~"), "Documents", "Obsidian"), "obsidian"),
+    (os.path.join(os.path.expanduser("~"), "Desktop", "jarvis"), "jarvis-projeto"),
 ]
 
 _IGNORE = shutil.ignore_patterns(

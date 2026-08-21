@@ -10,7 +10,7 @@ import time
 import shutil
 
 WATCH = {
-    r"C:\Users\MICRO\Downloads": {
+    os.path.join(os.path.expanduser("~"), "Downloads"): {
         ".jpg": "Imagens", ".jpeg": "Imagens", ".png": "Imagens",
         ".gif": "Imagens", ".webp": "Imagens", ".bmp": "Imagens",
         ".pdf": "Documentos", ".doc": "Documentos", ".docx": "Documentos",
