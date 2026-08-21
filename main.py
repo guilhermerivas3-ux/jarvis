@@ -20,6 +20,7 @@ import sys
 import os
 import time
 import json
+import re
 from datetime import datetime
 
 # ── Logging ───────────────────────────────────────────────────────────────────
@@ -78,7 +79,7 @@ init_registry()
 _session: str = ""
 
 # Máximo de rounds de tool calling por mensagem (evita loops infinitos)
-MAX_TOOL_ROUNDS = 6
+MAX_TOOL_ROUNDS = 3
 
 
 def new_session() -> str:
@@ -202,6 +203,30 @@ def _parse_args(raw_arguments) -> dict:
     except (json.JSONDecodeError, TypeError):
         log.warning("Falha ao parsear args: %s", str(raw_arguments)[:100])
         return {}
+
+
+def _try_parse_action_text(content: str):
+    """Fallback: modelos locais as vezes devolvem 'Action={...}' como texto
+    em vez de usar tool_calls nativos. Converte isso numa acao executavel."""
+    if not content:
+        return None
+    text = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", content)
+    m = re.search(r'\{[^{}]*?"action"\s*:\s*"([A-Za-z_]+)"[^{}]*?\}', text, re.DOTALL)
+    if not m:
+        return None
+    name = m.group(1).strip()
+    try:
+        obj = json.loads(m.group(0))
+    except Exception:
+        return None
+    args = dict(obj.get("params") or {})
+    tgt = obj.get("target")
+    if tgt:
+        if name == "answer":
+            args["response"] = tgt
+        elif "target" not in args:
+            args["target"] = tgt
+    return name, args
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -331,7 +356,19 @@ def process(user_input: str) -> str:
 
         # Sem tool_calls → GPT retornou resposta textual final
         if not tool_calls:
-            response = result.get("content") or "✓ Pronto."
+            content = result.get("content") or ""
+            parsed = _try_parse_action_text(content)
+            if parsed:
+                name, args = parsed
+                log.info("Action-text detectada: %s(%s)", name, str(args)[:120])
+                try:
+                    tool_result = execute_action(name, args)
+                except Exception as e:
+                    tool_result = f"Erro ao executar {name}: {e}"
+                tools_used.append(name)
+                response = str(tool_result)
+            else:
+                response = content or "✓ Pronto."
             log.info("✓ Resposta textual obtida no round %d", round_n)
             break
 
@@ -411,12 +448,12 @@ def _persist(
 def main():
     from ui import JarvisUI   # 👈 TEM QUE ESTAR AQUI
 
-    USE_REALTIME = True
+    USE_REALTIME = False  # OpenAI Realtime desativado: feature online quebrada no modo local (crashava no startup)
 
     app = JarvisUI(
         process_fn=process,
-        speak_fn=None,
-        listen_fn=None,
+        speak_fn=speak,
+        listen_fn=listen_once,
         new_session_fn=new_session,
     )
 

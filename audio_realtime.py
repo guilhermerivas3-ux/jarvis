@@ -26,7 +26,7 @@ class RealtimeVoice:
         }
 
         self.ws = await websockets.connect(url, extra_headers=headers)
-        print("🔥 Conectado ao OpenAI Realtime")
+        print("Conectado ao OpenAI Realtime")
 
     async def send_audio(self):
         def callback(indata, frames, time, status):

@@ -14,7 +14,10 @@ import shutil
 log = logging.getLogger("jarvis.bridge")
 
 AGENT_ID = "jarvis"
-SESSION_ID = "jarvis-desktop"
+# Sessao onde o cerebro recebe as delegacoes.
+# Por padrao aponta para a sessao atual do OpenClaw (esta conversa).
+# Sobrescreva com a env JARVIS_BRIDGE_SESSION se quiser outra sessao.
+SESSION_ID = os.getenv("JARVIS_BRIDGE_SESSION", "dde020f1-808e-4126-990f-fa2c3a3e2c5a")
 DEFAULT_TIMEOUT = 300
 
 

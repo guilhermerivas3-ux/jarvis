@@ -145,7 +145,8 @@ def _wrap_open_url(args: dict) -> str:
     return open_url(args.get("url", ""), {"browser": args.get("browser", "default")})
 
 def _wrap_open_folder(args: dict) -> str:
-    return open_folder(args.get("folder", ""))
+    folder = args.get("folder") or args.get("target") or args.get("path") or ""
+    return open_folder(folder)
 
 def _wrap_web_search(args: dict) -> str:
     return web_search(args.get("query", ""))

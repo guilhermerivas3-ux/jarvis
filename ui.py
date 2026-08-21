@@ -1303,13 +1303,17 @@ class JarvisUI(ctk.CTk):
         self.after(30000, self._async_status)
 
     def _apply_status(self, online: bool, model: str, count: int):
-        self.lbl_ai_status.configure(
-            text="● ONLINE" if online else "● OFFLINE",
-            text_color=C["green"] if online else C["red"],
-        )
+        local = "ollama" in model.lower()
+        if local:
+            status_text, status_color = "● LOCAL", C["cyan"]
+        elif online:
+            status_text, status_color = "● ONLINE", C["green"]
+        else:
+            status_text, status_color = "● OFFLINE", C["red"]
+        self.lbl_ai_status.configure(text=status_text, text_color=status_color)
         self.lbl_ai_model.configure(text=f"Modelo: {model}")
         self.lbl_model.configure(
-            text=f"{'◉' if online else '○'} {'GPT-4o' if online else 'Llama3 offline'}",
-            text_color=C["green"] if online else C["muted"],
+            text=f"{'◉' if (local or online) else '○'} {model}",
+            text_color=C["green"] if (local or online) else C["muted"],
         )
         self.lbl_mem.configure(text=f"◎ Memórias: {count}")

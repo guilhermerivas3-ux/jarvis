@@ -12,6 +12,7 @@ import json
 import re
 import base64
 import logging
+import time
 from typing import List, Dict, Any, Optional
 
 log = logging.getLogger("jarvis.ai")
@@ -35,13 +36,29 @@ except Exception as e:
     log.error("✗ Falha OpenAI: %s", e)
 
 
+_NET_CACHE: Dict[str, tuple] = {}
+_NET_TTL = 20.0  # cache de checagens de conectividade (evita espera em cada request)
+
+
+def _cached_check(key: str, check_fn, timeout: float) -> bool:
+    now = time.time()
+    hit = _NET_CACHE.get(key)
+    if hit and (now - hit[0]) < _NET_TTL:
+        return hit[1]
+    ok = check_fn(timeout)
+    _NET_CACHE[key] = (now, ok)
+    return ok
+
+
 def _internet_ok(timeout: float = 3.0) -> bool:
-    try:
-        import urllib.request
-        urllib.request.urlopen("https://8.8.8.8", timeout=timeout)
-        return True
-    except Exception:
-        return False
+    def _check(t):
+        try:
+            import urllib.request
+            urllib.request.urlopen("https://8.8.8.8", timeout=t)
+            return True
+        except Exception:
+            return False
+    return _cached_check("internet", _check, timeout)
 
 
 # ---- Ollama (local, offline) ------------------------------------------
@@ -50,13 +67,15 @@ OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:7b")
 
 
 def _ollama_server_ok(timeout: float = 2.0) -> bool:
-    """True se o servidor Ollama estiver respondendo."""
-    try:
-        import urllib.request
-        urllib.request.urlopen(OLLAMA_URL + "/api/tags", timeout=timeout)
-        return True
-    except Exception:
-        return False
+    """True se o servidor Ollama estiver respondendo (com cache curto)."""
+    def _check(t):
+        try:
+            import urllib.request
+            urllib.request.urlopen(OLLAMA_URL + "/api/tags", timeout=t)
+            return True
+        except Exception:
+            return False
+    return _cached_check("ollama", _check, timeout)
 
 
 def use_ollama() -> bool:
@@ -76,6 +95,7 @@ def _ask_ollama(
         "model": OLLAMA_MODEL,
         "messages": messages,
         "stream": False,
+        "keep_alive": "30m",
         "options": {"temperature": 0.2, "num_predict": max_tokens},
     }
     if tools:
@@ -91,6 +111,8 @@ def _ask_ollama(
 
     msg = data.get("message", {}) or {}
     content = msg.get("content", "") or ""
+    # Limpa sequencias ANSI (lixo de terminal) que modelos locais as vezes geram
+    content = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", content)
     tool_calls = None
     raw_calls = msg.get("tool_calls")
     if raw_calls:
